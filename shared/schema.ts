@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, jsonb, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, jsonb, timestamp, primaryKey } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
 const coordinate = (limit: number) =>
@@ -34,6 +34,16 @@ export const issues = pgTable("issues", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// One row per person and issue, so nobody can vote twice.
+export const votes = pgTable(
+  "votes",
+  {
+    issueId: integer("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.issueId, table.userId] })],
+);
+
 export const loginSchema = z.object({
   username: z.string().trim().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
@@ -63,4 +73,4 @@ export type PublicUser = Pick<User, "id" | "username" | "role">;
 export type LoginData = z.infer<typeof loginSchema>;
 export type RegisterData = z.input<typeof registerSchema>;
 export type InsertIssue = z.infer<typeof insertIssueSchema>;
-export type Issue = typeof issues.$inferSelect;
+export type Issue = typeof issues.$inferSelect & { hasVoted: boolean };

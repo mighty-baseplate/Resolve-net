@@ -9,7 +9,7 @@ export default defineConfig({
   out: "./migrations",
   schema: "./shared/schema.ts",
   dialect: "postgresql",
-  tablesFilter: ["users", "issues"], // leave the session table alone
+  tablesFilter: ["users", "issues", "votes"], // leave the session table alone
   dbCredentials: {
     url: process.env.DATABASE_URL,
   },

@@ -178,13 +178,15 @@ export default function HomePage() {
                 )}
                 <div className="flex justify-between items-center">
                   <Button
-                    variant="outline"
+                    variant={issue.hasVoted ? "default" : "outline"}
                     size="sm"
-                    onClick={() => voteMutation.mutate({ id: issue.id, increment: true })}
+                    aria-pressed={issue.hasVoted}
+                    title={issue.hasVoted ? "Take back your vote" : "Vote for this issue"}
+                    onClick={() => voteMutation.mutate({ id: issue.id, increment: !issue.hasVoted })}
                     disabled={voteMutation.isPending}
                   >
                     <ThumbsUp className="h-4 w-4 mr-2" />
-                    {issue.votes} votes
+                    {issue.votes} {issue.votes === 1 ? "vote" : "votes"}
                   </Button>
 
                   {user?.role === 'authority' && (

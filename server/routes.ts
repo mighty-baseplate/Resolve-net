@@ -29,8 +29,8 @@ export function registerRoutes(app: Express) {
     res.json({ url: await saveImage(req.file.buffer, extension) });
   });
 
-  app.get("/api/issues", requireLogin, async (_req, res) => {
-    res.json(await storage.getIssues());
+  app.get("/api/issues", requireLogin, async (req, res) => {
+    res.json(await storage.getIssues(req.user!.id));
   });
 
   app.post("/api/issues", requireLogin, async (req, res) => {
@@ -40,7 +40,7 @@ export function registerRoutes(app: Express) {
 
   app.patch("/api/issues/:id/status", requireLogin, requireAuthority, async (req, res) => {
     const { status } = updateStatusSchema.parse(req.body);
-    const issue = await storage.updateIssueStatus(idSchema.parse(req.params.id), status);
+    const issue = await storage.updateIssueStatus(idSchema.parse(req.params.id), status, req.user!.id);
     if (!issue) {
       res.status(404).json({ message: "Issue not found" });
       return;
@@ -50,7 +50,7 @@ export function registerRoutes(app: Express) {
 
   app.post("/api/issues/:id/vote", requireLogin, async (req, res) => {
     const { increment } = voteSchema.parse(req.body);
-    const issue = await storage.updateIssueVotes(idSchema.parse(req.params.id), increment);
+    const issue = await storage.setVote(idSchema.parse(req.params.id), req.user!.id, increment);
     if (!issue) {
       res.status(404).json({ message: "Issue not found" });
       return;
