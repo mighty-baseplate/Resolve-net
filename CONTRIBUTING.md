@@ -1,10 +1,10 @@
-# Contributing to CivicEngage
+# Contributing to ResolveNet
 
-Thank you for your interest in contributing to CivicEngage! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to ResolveNet! This document provides guidelines and instructions for contributing.
 
 ## Code of Conduct
 
-Be respectful and inclusive. We want CivicEngage to be a welcoming community for all contributors.
+Be respectful and inclusive. We want ResolveNet to be a welcoming community for all contributors.
 
 ## Getting Started
 
@@ -99,7 +99,8 @@ server/
 ├── routes.ts     - API route definitions
 ├── auth.ts       - Authentication logic
 ├── db.ts         - Database setup
-└── storage.ts    - File storage handling
+├── storage.ts    - Database queries
+└── uploads.ts    - Checks and stores images
 ```
 
 ## Issues and Discussions
@@ -111,10 +112,7 @@ server/
 
 ## Testing
 
-While this project doesn't have extensive tests yet, when adding new features:
-- Test your changes manually
-- Ensure type checking passes
-- Test edge cases
+Add or update a test in `tests/` when you change the API, and run `npm test`. The README explains the test database.
 
 ## Need Help?
 
@@ -123,4 +121,4 @@ While this project doesn't have extensive tests yet, when adding new features:
 - Ask in GitHub Discussions or Issues
 - Check pull requests for examples of similar changes
 
-Thank you for contributing to CivicEngage!
+Thank you for contributing to ResolveNet!

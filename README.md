@@ -1,153 +1,82 @@
-# CivicEngage
+# ResolveNet
 
-A full-stack web application for community issue reporting and resolution. Users can report civic issues, track their status, and collaborate with their community to improve local spaces.
+A web app for reporting local problems, like a pothole or a broken streetlight, and following them until they are fixed. Residents report and vote; authority accounts update the status.
+
+[![CI](https://github.com/mighty-baseplate/Resolve-net/actions/workflows/ci.yml/badge.svg)](https://github.com/mighty-baseplate/Resolve-net/actions/workflows/ci.yml)
+
+![The issue list as an authority account sees it](docs/issues.png)
 
 ## Features
 
-- User authentication and authorization
-- Issue reporting and tracking
-- Real-time status updates
-- Community voting and engagement
-- Location-based issue mapping
-- Image uploads for issue documentation
-- Admin dashboard for issue management
+- Report an issue with a description, a photo and a location
+- Pick the location on a Google map, or from your browser's location if there is no Maps key
+- Vote for an issue, once per person, and take the vote back
+- Filter by status and sort by votes or date
+- Authority accounts move an issue from reported to in progress to resolved
+- The list refreshes every 30 seconds
 
-## Tech Stack
+## Run it with Docker
 
-### Frontend
-- React 18
-- TypeScript
-- Vite
-- Tailwind CSS
-- Radix UI components
-- TanStack Query (React Query)
-- Wouter routing
-- Framer Motion for animations
-
-### Backend
-- Express.js
-- Node.js
-- TypeScript
-- Drizzle ORM
-- PostgreSQL (Neon)
-- Passport.js authentication
-- WebSocket support
-
-### Development
-- Vite for bundling
-- esbuild for production builds
-- TSX for Node.js TypeScript support
-- Drizzle Kit for database migrations
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js (v18 or higher)
-- npm or yarn
-- PostgreSQL database (Neon or local)
-
-### Installation
-
-1. Clone the repository
 ```bash
 git clone https://github.com/mighty-baseplate/Resolve-net.git
-cd resolve-net
+cd Resolve-net
+echo "SESSION_SECRET=$(openssl rand -hex 32)" > .env
+docker compose up --build
 ```
 
-2. Install dependencies
+Open http://localhost:3000. This starts Postgres, creates the tables and runs the app.
+
+## Run it without Docker
+
+You need Node.js 22 or newer and a Postgres database, local or hosted.
+
 ```bash
 npm install
-```
-
-3. Set up environment variables
-```bash
-cp .env.example .env
-```
-
-Configure the `.env` file with your database URL and other required credentials.
-
-4. Set up the database
-```bash
-npm run db:push
-```
-
-### Development
-
-Start the development server:
-```bash
+cp .env.example .env    # then set DATABASE_URL
+npm run db:push         # creates or updates the tables
 npm run dev
 ```
 
-The application will be available at `http://localhost:3000`
+| Variable | Needed | What it does |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres connection string |
+| `SESSION_SECRET` | in production | Signs the login cookies |
+| `AUTHORITY_INVITE_CODE` | no | Code people enter to register an authority account. Empty means nobody can |
+| `VITE_GOOGLE_MAPS_API_KEY` | no | Shows a map on the report form. Read when the client is built |
+| `PORT` | no | Defaults to 3000 |
 
-### Building
+For a production build, run `npm run build` and `npm start`. [DEPLOYMENT.md](DEPLOYMENT.md) has the rest.
 
-Build for production:
+## Tests
+
+The tests start the server and call the API like a browser would. They need an empty database of their own.
+
 ```bash
-npm run build
+export TEST_DATABASE_URL=postgresql://user:password@localhost:5432/resolvenet_test
+DATABASE_URL=$TEST_DATABASE_URL npm run db:push
+npm test
 ```
 
-Start the production server:
-```bash
-npm start
-```
+## API
 
-### Type Checking
+Everything except registering and logging in needs a login.
 
-Run TypeScript type checker:
-```bash
-npm run check
-```
+| Method and path | What it does |
+|---|---|
+| `POST /api/register` | Create an account and log in |
+| `POST /api/login` | Log in |
+| `POST /api/logout` | Log out |
+| `GET /api/user` | The logged-in user |
+| `GET /api/issues` | All issues, newest first |
+| `POST /api/issues` | Report an issue |
+| `POST /api/issues/:id/vote` | Vote with `{"increment": true}`, take it back with `false` |
+| `PATCH /api/issues/:id/status` | Change the status, authority accounts only |
+| `POST /api/upload` | Upload a JPEG, PNG, GIF or WebP up to 5 MB |
 
-## Project Structure
+## Built with
 
-```
-├── client/                 # React frontend
-│   └── src/
-│       ├── components/    # Reusable UI components
-│       ├── pages/         # Page components
-│       ├── hooks/         # Custom React hooks
-│       ├── lib/           # Utilities and helpers
-│       └── main.tsx       # Entry point
-├── server/                # Express backend
-│   ├── index.ts          # Server entry point
-│   ├── routes.ts         # API routes
-│   ├── auth.ts           # Authentication logic
-│   ├── db.ts             # Database configuration
-│   └── storage.ts        # File storage handling
-├── shared/               # Shared types and utilities
-├── drizzle.config.ts     # Database configuration
-├── vite.config.ts        # Vite configuration
-├── tailwind.config.ts    # Tailwind CSS configuration
-└── tsconfig.json         # TypeScript configuration
-```
-
-## API Documentation
-
-The API follows RESTful conventions. Key endpoints include:
-
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `GET /api/issues` - List all issues
-- `POST /api/issues` - Create new issue
-- `GET /api/issues/:id` - Get issue details
-- `PUT /api/issues/:id` - Update issue
-- `DELETE /api/issues/:id` - Delete issue
-
-## Contributing
-
-Contributions are welcome! Please follow these guidelines:
-
-1. Create a feature branch from `main`
-2. Make your changes with clear, descriptive commit messages
-3. Ensure code passes type checking with `npm run check`
-4. Submit a pull request with a description of your changes
+React, TypeScript, Vite, Tailwind CSS, Radix UI and TanStack Query in the browser. Express, Passport, Drizzle ORM and PostgreSQL on the server. [ARCHITECTURE.md](ARCHITECTURE.md) explains how they fit together.
 
 ## License
 
-MIT License - see LICENSE file for details
-
-## Support
-
-For issues and questions, please open an issue on GitHub.
+MIT, see [LICENSE](LICENSE).
