@@ -10,6 +10,7 @@ function issueColumns(userId: number) {
     title: issues.title,
     description: issues.description,
     location: issues.location,
+    address: issues.address,
     imageUrl: issues.imageUrl,
     status: issues.status,
     votes: issues.votes,

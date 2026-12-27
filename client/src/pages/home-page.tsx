@@ -151,13 +151,16 @@ export default function HomePage() {
                 <div className="flex justify-between items-start">
                   <div>
                     <CardTitle>{issue.title}</CardTitle>
-                    <CardDescription>
-                      <div className="flex items-center gap-2 mt-1">
-                        <MapPin className="h-4 w-4" />
-                        <span>
-                          {issue.location.lat.toFixed(6)}, {issue.location.lng.toFixed(6)}
-                        </span>
-                      </div>
+                    <CardDescription className="flex items-center gap-2 mt-1">
+                      <MapPin className="h-4 w-4 shrink-0" />
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${issue.location.lat},${issue.location.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline"
+                      >
+                        {issue.address ?? `${issue.location.lat.toFixed(6)}, ${issue.location.lng.toFixed(6)}`}
+                      </a>
                     </CardDescription>
                   </div>
                   <Badge variant={issue.status === 'resolved' ? 'default' : 'secondary'}>

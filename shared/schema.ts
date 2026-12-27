@@ -27,6 +27,7 @@ export const issues = pgTable("issues", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   location: jsonb("location").$type<Location>().notNull(),
+  address: text("address"),
   imageUrl: text("image_url"),
   status: text("status", { enum: issueStatuses }).notNull().default("reported"),
   votes: integer("votes").notNull().default(0),
