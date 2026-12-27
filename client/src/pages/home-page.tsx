@@ -1,6 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Issue } from "@shared/schema";
+import type { Issue, IssueStatus } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,17 +23,29 @@ import { Badge } from "@/components/ui/badge";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useState } from "react";
 
+const STATUS_LABELS: Record<IssueStatus, string> = {
+  reported: "Reported",
+  in_progress: "In Progress",
+  resolved: "Resolved",
+};
+
 type SortOption = "votes" | "date";
-type StatusFilter = "all" | "reported" | "in_progress" | "resolved";
+type StatusFilter = "all" | IssueStatus;
 
 export default function HomePage() {
   const { user, logoutMutation } = useAuth();
   const [sortBy, setSortBy] = useState<SortOption>("date");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
-  const { data: issues, isLoading } = useQuery<Issue[]>({
+  const { toast } = useToast();
+  const { data: issues, isLoading, error } = useQuery<Issue[]>({
     queryKey: ["/api/issues"],
+    staleTime: 0,
+    refetchInterval: 30_000,
   });
+
+  const showError = (err: Error) =>
+    toast({ title: "Something went wrong", description: err.message, variant: "destructive" });
 
   const voteMutation = useMutation({
     mutationFn: async ({ id, increment }: { id: number; increment: boolean }) => {
@@ -42,6 +55,7 @@ export default function HomePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/issues"] });
     },
+    onError: showError,
   });
 
   const statusMutation = useMutation({
@@ -52,6 +66,7 @@ export default function HomePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/issues"] });
     },
+    onError: showError,
   });
 
   if (isLoading) {
@@ -78,9 +93,10 @@ export default function HomePage() {
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold">ResolveNet</h1>
           <div className="flex items-center gap-4">
-            <Link href="/report">
-              <Button>Report Issue</Button>
-            </Link>
+            <span className="hidden sm:inline text-sm text-muted-foreground">{user?.username}</span>
+            <Button asChild>
+              <Link href="/report">Report Issue</Link>
+            </Button>
             <Button variant="outline" onClick={() => logoutMutation.mutate()}>
               Logout
             </Button>
@@ -90,7 +106,7 @@ export default function HomePage() {
 
       <main className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Select value={statusFilter} onValueChange={(value: StatusFilter) => setStatusFilter(value)}>
               <SelectTrigger className="w-[180px]">
                 <Filter className="w-4 h-4 mr-2" />
@@ -121,6 +137,13 @@ export default function HomePage() {
           </div>
         </div>
 
+        {error && <p className="text-destructive mb-6">Could not load the issues: {error.message}</p>}
+        {filteredAndSortedIssues?.length === 0 && (
+          <p className="text-muted-foreground">
+            {issues?.length ? "No issues with this status." : "Nothing has been reported yet."}
+          </p>
+        )}
+
         <div className="grid gap-6">
           {filteredAndSortedIssues?.map((issue) => (
             <Card key={issue.id}>
@@ -138,17 +161,17 @@ export default function HomePage() {
                     </CardDescription>
                   </div>
                   <Badge variant={issue.status === 'resolved' ? 'default' : 'secondary'}>
-                    {issue.status}
+                    {STATUS_LABELS[issue.status]}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="mb-4">{issue.description}</p>
+                <p className="mb-4 whitespace-pre-line">{issue.description}</p>
                 {issue.imageUrl && (
                   <div className="mb-4">
                     <img
                       src={issue.imageUrl}
-                      alt="Issue"
+                      alt={issue.title}
                       className="rounded-md max-h-48 object-cover"
                     />
                   </div>
@@ -171,7 +194,7 @@ export default function HomePage() {
                         statusMutation.mutate({ id: issue.id, status: value })
                       }
                     >
-                      <SelectTrigger className="w-32">
+                      <SelectTrigger className="w-36">
                         <SelectValue placeholder="Status" />
                       </SelectTrigger>
                       <SelectContent>

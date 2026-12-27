@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertUserSchema } from "@shared/schema";
+import { loginSchema, registerSchema, type RegisterData } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,29 +19,23 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from "@/components/ui/form";
 import { Redirect } from "wouter";
 import { Loader2 } from "lucide-react";
-import * as z from 'zod';
-
-const extendedInsertUserSchema = insertUserSchema.extend({
-  role: z.enum(['resident', 'authority']).default('resident'),
-});
-
-type ExtendedInsertUser = z.infer<typeof extendedInsertUserSchema>;
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
 
   const loginForm = useForm({
-    resolver: zodResolver(insertUserSchema),
+    resolver: zodResolver(loginSchema),
     defaultValues: { username: "", password: "" },
   });
 
-  const registerForm = useForm({
-    resolver: zodResolver(extendedInsertUserSchema),
-    defaultValues: { username: "", password: "", role: "resident" },
+  const registerForm = useForm<RegisterData>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { username: "", password: "", role: "resident", inviteCode: "" },
   });
+  const role = registerForm.watch("role");
 
   if (user) {
     return <Redirect to="/" />;
@@ -74,7 +68,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Username</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input autoComplete="username" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -87,7 +81,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Password</FormLabel>
                           <FormControl>
-                            <Input type="password" {...field} />
+                            <Input type="password" autoComplete="current-password" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -123,7 +117,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Username</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input autoComplete="username" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -136,7 +130,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Password</FormLabel>
                           <FormControl>
-                            <Input type="password" {...field} />
+                            <Input type="password" autoComplete="new-password" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -166,6 +160,22 @@ export default function AuthPage() {
                         </FormItem>
                       )}
                     />
+                    {role === "authority" && (
+                      <FormField
+                        control={registerForm.control}
+                        name="inviteCode"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Invite code</FormLabel>
+                            <FormControl>
+                              <Input type="password" autoComplete="off" {...field} />
+                            </FormControl>
+                            <FormDescription>Authority accounts can change the status of every issue.</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
                     <Button type="submit" className="w-full" disabled={registerMutation.isPending}>
                       {registerMutation.isPending ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

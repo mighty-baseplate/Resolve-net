@@ -1,49 +1,38 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
 COPY package*.json ./
-
-# Install dependencies
 RUN npm ci
 
-# Copy source code
 COPY . .
 
-# Type check and build
+# Vite puts this key into the client code, so it has to be there during the build
+ARG VITE_GOOGLE_MAPS_API_KEY=
+ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
+
 RUN npm run check
 RUN npm run build
 
 # Runtime stage
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
-# Copy package files
 COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-# Install production dependencies only
-RUN npm ci --production && npm cache clean --force
-
-# Copy built application from builder
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/shared ./shared
 
-# Create uploads directory
-RUN mkdir -p uploads
+RUN mkdir uploads && chown node:node uploads
+USER node
 
-# Set environment
 ENV NODE_ENV=production
 ENV PORT=3000
-
-# Expose port
 EXPOSE 3000
 
-# Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
+  CMD wget -q --spider http://127.0.0.1:3000/ || exit 1
 
-# Start application
 CMD ["node", "dist/index.js"]

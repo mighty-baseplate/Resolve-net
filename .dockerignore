@@ -11,3 +11,7 @@ coverage
 .idea
 *.md
 uploads
+
+tests
+migrations
+.github

@@ -1,0 +1,46 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://resolvenet:resolvenet@db:5432/resolvenet
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      AUTHORITY_INVITE_CODE: ${AUTHORITY_INVITE_CODE:-}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+
+  # Creates or updates the tables, then stops
+  schema:
+    build:
+      context: .
+      target: builder
+    command: npm run db:push
+    environment:
+      DATABASE_URL: postgresql://resolvenet:resolvenet@db:5432/resolvenet
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: resolvenet
+      POSTGRES_PASSWORD: resolvenet
+      POSTGRES_DB: resolvenet
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resolvenet"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  uploads:
+  db_data:
